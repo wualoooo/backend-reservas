@@ -92,3 +92,68 @@ export const verificarDisponibilidad = async (req, res, next) => {
         next(error);
     }
 };
+
+// [U]PDATE: Modificar fechas de la reserva
+export const actualizarReserva = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { fecha_entrada, fecha_salida } = req.body;
+
+        const { error } = await supabase
+            .from('reservas')
+            .update({ fecha_entrada, fecha_salida })
+            .eq('reserva_id', id)
+            .eq('huesped_id', req.user.usuario_id); // Solo el dueño de la reserva
+
+        if (error) throw { statusCode: 500, message: 'Error al modificar fechas' };
+
+        res.status(200).json({ success: true, message: 'Fechas actualizadas' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// [D]ELETE: Cancelar y eliminar reserva
+export const eliminarReserva = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Eliminamos el pago primero (por la regla de llave foránea en SQL)
+        await supabase.from('pagos').delete().eq('reserva_id', id);
+
+        // 2. Eliminamos la reserva
+        const { error } = await supabase
+            .from('reservas')
+            .delete()
+            .eq('reserva_id', id)
+            .eq('huesped_id', req.user.usuario_id);
+
+        if (error) throw { statusCode: 500, message: 'Error al cancelar reserva' };
+
+        res.status(200).json({ success: true, message: 'Reserva eliminada' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const obtenerMisReservas = async (req, res, next) => {
+    try {
+        const huesped_id = req.user.usuario_id;
+        
+        // Hacemos un JOIN con la tabla propiedades para traer el título y ciudad
+        const { data, error } = await supabase
+            .from('reservas')
+            .select(`
+                *,
+                propiedades (titulo, ciudad, pais)
+            `)
+            .eq('huesped_id', huesped_id)
+            .order('fecha_entrada', { ascending: true });
+
+        if (error) throw { statusCode: 500, message: 'Error al cargar tus viajes' };
+
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
+};

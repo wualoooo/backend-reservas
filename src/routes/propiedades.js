@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { crearPropiedad, obtenerPropiedades, obtenerPropiedadPorId, obtenerMisPropiedades } from '../controllers/propiedadesController.js';
+import { crearPropiedad, obtenerPropiedades, obtenerPropiedadPorId, obtenerMisPropiedades, actualizarPropiedad, eliminarPropiedad } from '../controllers/propiedadesController.js';
 import { verifyToken, hasRole } from '../middlewares/authMiddleware.js';
 
 const router = Router();
@@ -11,5 +11,7 @@ router.get('/', obtenerPropiedades);
 router.post('/', verifyToken, hasRole('anfitrion', 'administrador'), crearPropiedad);
 router.get('/mis-propiedades', verifyToken, hasRole('anfitrion', 'administrador'), obtenerMisPropiedades);
 router.get('/:id', obtenerPropiedadPorId);
+router.put('/:id', verifyToken, hasRole('anfitrion', 'administrador'), actualizarPropiedad);
+router.delete('/:id', verifyToken, hasRole('anfitrion', 'administrador'), eliminarPropiedad);
 
 export default router;

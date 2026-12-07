@@ -139,3 +139,53 @@ export const obtenerMisPropiedades = async (req, res, next) => {
         next(error);
     }
 };
+
+// [U]PDATE: Actualizar Propiedad
+export const actualizarPropiedad = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { titulo, precio_noche, descripcion_larga } = req.body;
+
+        // 1. Actualizar núcleo relacional (SQL)
+        const { error: sqlError } = await supabase
+            .from('propiedades')
+            .update({ titulo, precio_noche })
+            .eq('propiedad_id', id)
+            .eq('anfitrion_id', req.user.usuario_id); // Seguridad: solo el dueño puede editar
+
+        if (sqlError) throw { statusCode: 500, message: 'Error SQL al actualizar' };
+
+        // 2. Actualizar contenido enriquecido (NoSQL)
+        await db.collection('detalles_propiedades').doc(id).update({
+            descripcion_larga,
+            ultima_actualizacion: new Date()
+        });
+
+        res.status(200).json({ success: true, message: 'Propiedad actualizada en la nube híbrida' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// [D]ELETE: Eliminar Propiedad
+export const eliminarPropiedad = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Eliminar detalles de Firestore (NoSQL)
+        await db.collection('detalles_propiedades').doc(id).delete();
+
+        // 2. Eliminar de Supabase (SQL)
+        const { error: sqlError } = await supabase
+            .from('propiedades')
+            .delete()
+            .eq('propiedad_id', id)
+            .eq('anfitrion_id', req.user.usuario_id);
+
+        if (sqlError) throw { statusCode: 500, message: 'Error SQL. Asegúrate de que la propiedad no tenga reservas activas.' };
+
+        res.status(200).json({ success: true, message: 'Propiedad eliminada correctamente' });
+    } catch (error) {
+        next(error);
+    }
+};
